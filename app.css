@@ -222,3 +222,6 @@ input[type="range"] { width: 100%; }
 #end h2 { font-size: 30px; margin: 0; }
 #end .pod { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 8px; }
 #end .pod div { background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 12px; display: flex; justify-content: space-between; font-weight: 700; }
+
+.catlist { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+.catlist .check { font-size: 14px; }

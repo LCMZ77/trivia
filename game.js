@@ -1,5 +1,4 @@
-import * as LLM from "./llm.js";
-import { MC, NUM } from "./questions.js";
+import { MC, NUM, CATEGORIES } from "./questions.js";
 import {
   HEX_R, PLAYER_COLORS, BASE_HP, buildRegions, hexPoints, score, isAlive, freeCandidates, attackCandidates,
   rankNum, duelOutcome, applyConquest, botAnswer, botBase, botExpand, botTarget, ownedBy
@@ -25,6 +24,10 @@ function loadSettings() {
   }
 }
 
+function selectedCats() {
+  return [...document.querySelectorAll("#cats input:checked")].map(i => i.value);
+}
+
 function saveSettings() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
@@ -32,9 +35,7 @@ function saveSettings() {
       name1: $("name1").value,
       diff: $("diff").value,
       flip: $("flip").checked,
-      model: $("model").value,
-      useAi: $("useAi").checked,
-      aiShare: $("aiShare").value
+      cats: selectedCats()
     }));
   } catch (e) {}
 }
@@ -44,13 +45,27 @@ const S = {
   regions: [],
   level: "mid",
   flip: true,
-  useAi: false,
-  aiShare: 40,
-  usedMc: new Set(),
-  usedNum: new Set(),
+  cats: new Set(),
+  lastCat: null,
   pending: null,
   running: false
 };
+
+const USED_KEY = "triviador-used-v2";
+
+function loadUsed() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(USED_KEY)) || []);
+  } catch (e) {
+    return new Set();
+  }
+}
+
+function saveUsed(used) {
+  try {
+    localStorage.setItem(USED_KEY, JSON.stringify([...used]));
+  } catch (e) {}
+}
 
 const EXPANSION_ROUNDS = 3;
 const BATTLE_ROUNDS = 5;
@@ -59,25 +74,22 @@ function showScreen(id) {
   for (const s of ["menu", "board", "duel", "end"]) $(s).classList.toggle("hidden", s !== id);
 }
 
-function pickFromBank(kind) {
-  const pool = kind === "mc" ? MC : NUM;
-  const used = kind === "mc" ? S.usedMc : S.usedNum;
-  let left = pool.filter((_, i) => !used.has(i));
-  if (!left.length) {
-    used.clear();
-    left = pool.slice();
-  }
-  const q = left[Math.floor(rng() * left.length)];
-  used.add(pool.indexOf(q));
-  return q;
-}
-
 function nextQuestion(kind) {
-  if (S.useAi && LLM.isReady() && rng() * 100 < S.aiShare) {
-    const q = LLM.take(kind);
-    if (q) return q;
+  const bank = kind === "mc" ? MC : NUM;
+  let pool = bank.filter(q => S.cats.has(q.cat));
+  if (!pool.length) pool = bank;
+  const used = loadUsed();
+  let fresh = pool.filter(q => !used.has(q.q));
+  if (!fresh.length) {
+    pool.forEach(q => used.delete(q.q));
+    fresh = pool;
   }
-  return pickFromBank(kind);
+  const varied = fresh.filter(q => q.cat !== S.lastCat);
+  const choice = (varied.length ? varied : fresh)[Math.floor(rng() * (varied.length ? varied : fresh).length)];
+  used.add(choice.q);
+  saveUsed(used);
+  S.lastCat = choice.cat;
+  return choice;
 }
 
 function buildMap() {
@@ -425,6 +437,11 @@ async function runGame() {
 }
 
 function startGame() {
+  let cats = selectedCats();
+  if (!cats.length) {
+    document.querySelectorAll("#cats input").forEach(i => (i.checked = true));
+    cats = selectedCats();
+  }
   saveSettings();
   S.players = [
     { id: 0, name: $("name0").value.trim() || "Jucător 1", hex: PLAYER_COLORS[0], bot: false },
@@ -434,68 +451,33 @@ function startGame() {
   S.regions = buildRegions();
   S.level = $("diff").value;
   S.flip = $("flip").checked;
-  S.useAi = $("useAi").checked;
-  S.aiShare = Number($("aiShare").value);
-  LLM.setEnabled(S.useAi);
+  S.cats = new Set(cats);
+  S.lastCat = null;
   runGame();
 }
 
 function initMenu() {
   const saved = loadSettings();
-  const sel = $("model");
-  sel.innerHTML = Object.keys(LLM.MODELS).map(k => '<option value="' + k + '">' + esc(LLM.MODELS[k].label) + "</option>").join("");
   if (saved.name0) $("name0").value = saved.name0;
   if (saved.name1) $("name1").value = saved.name1;
   if (saved.diff) $("diff").value = saved.diff;
   if (typeof saved.flip === "boolean") $("flip").checked = saved.flip;
-  if (saved.model && LLM.MODELS[saved.model]) sel.value = saved.model;
-  if (saved.aiShare) $("aiShare").value = saved.aiShare;
-  $("useAi").checked = !!saved.useAi;
-  $("aiShareVal").textContent = $("aiShare").value + "%";
-
-  $("aiShare").addEventListener("input", () => {
-    $("aiShareVal").textContent = $("aiShare").value + "%";
-    saveSettings();
-  });
-  $("useAi").addEventListener("change", () => {
-    LLM.setEnabled($("useAi").checked);
-    saveSettings();
-  });
-  sel.addEventListener("change", () => {
-    saveSettings();
-    LLM.checkCache(sel.value);
-  });
-  $("loadAi").addEventListener("click", async () => {
-    saveSettings();
-    const ok = await LLM.loadModel(sel.value);
-    if (ok) {
-      $("useAi").checked = true;
-      LLM.setEnabled(true);
-      saveSettings();
-    }
+  const on = Array.isArray(saved.cats) && saved.cats.length ? new Set(saved.cats) : new Set(CATEGORIES);
+  $("cats").innerHTML = CATEGORIES.map(c => {
+    const n = MC.filter(q => q.cat === c).length + NUM.filter(q => q.cat === c).length;
+    return '<label class="check"><input type="checkbox" value="' + esc(c) + '"' + (on.has(c) ? " checked" : "") +
+      "><span>" + esc(c) + ' <span class="small">(' + n + ")</span></span></label>";
+  }).join("");
+  $("cats").addEventListener("change", saveSettings);
+  ["name0", "name1", "diff", "flip"].forEach(id => $(id).addEventListener("change", saveSettings));
+  $("total").textContent = String(MC.length + NUM.length);
+  $("resetUsed").addEventListener("click", () => {
+    try {
+      localStorage.removeItem(USED_KEY);
+    } catch (e) {}
+    $("resetUsed").textContent = "Resetat ✓";
   });
   $("start").addEventListener("click", startGame);
-
-  LLM.onChange(s => {
-    const btn = $("loadAi");
-    $("aiBar").style.width = (s.status === "loading" ? s.progress * 100 : s.ready ? 100 : 0) + "%";
-    const loading = s.status === "loading";
-    btn.disabled = loading || s.ready;
-    if (s.ready) btn.textContent = "Model activ ✓";
-    else if (loading) btn.textContent = s.progress < 1 ? "Se descarcă…" : "Se inițializează…";
-    else if (s.cached) btn.textContent = "Pornește modelul (e deja pe telefon)";
-    else btn.textContent = "Descarcă și pornește modelul AI";
-    let t = "Model oprit.";
-    if (loading) t = s.progress < 1 ? "Se descarcă: " + Math.round(s.progress * 100) + "%" : "Se încarcă în memorie…";
-    else if (s.ready) t = "Gata ✓ Rezervă: " + s.mc + " grilă, " + s.num + " numerice. Generate: " + s.ok + " bune, " + s.bad + " respinse.";
-    else if (s.status === "error") t = "Eroare: " + s.last;
-    else if (s.cached) t = "Modelul este salvat pe telefon.";
-    $("aiStatus").textContent = t;
-  });
-
-  LLM.checkCache(sel.value).then(cached => {
-    if (cached && saved.useAi) LLM.loadModel(sel.value).then(ok => ok && LLM.setEnabled(true));
-  });
 }
 
 if ("serviceWorker" in navigator) {

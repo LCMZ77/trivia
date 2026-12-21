@@ -33,18 +33,14 @@
     </div>
 
     <div class="card">
-      <h3>Model AI offline</h3>
-      <select id="model"></select>
-      <button id="loadAi" class="primary">Descarcă și pornește modelul AI</button>
-      <div class="bar"><i id="aiBar"></i></div>
-      <div id="aiStatus" class="small"></div>
-      <label class="check"><input id="useAi" type="checkbox"><span>Folosește întrebări generate de AI</span></label>
-      <div class="row"><span class="small" style="flex:0 0 auto">Pondere AI</span><input id="aiShare" type="range" min="10" max="100" step="10" value="40"><b id="aiShareVal" style="flex:0 0 46px;text-align:right">40%</b></div>
-      <div class="small">Descărcarea se face o singură dată, pe Wi-Fi. După aceea modelul rulează fără internet. Un model mic poate greși: întrebările AI sunt marcate pe ecran.</div>
+      <h3>Teme de întrebări</h3>
+      <div id="cats" class="catlist"></div>
+      <div class="small">Bifează temele pe care le vrei. Banca are <b id="total"></b> de întrebări și nu se repetă până nu le termini pe toate. Dacă o temă nu are întrebări cu număr, se completează din celelalte.</div>
+      <button id="resetUsed">Resetează întrebările deja văzute</button>
     </div>
 
     <button id="start" class="primary" style="min-height:56px;font-size:18px">Începe jocul</button>
-    <div class="small" style="text-align:center;padding-bottom:20px">Fără model AI, jocul folosește banca de întrebări din aplicație.</div>
+    <div class="small" style="text-align:center;padding-bottom:20px">Jocul merge complet fără internet.</div>
   </section>
 
   <section id="board" class="screen hidden">

@@ -1,18 +1,15 @@
-const CACHE = "triviador-v1";
+const CACHE = "triviador-v2";
 const FILES = [
   "./",
   "index.html",
   "app.css",
   "game.js",
   "logic.js",
-  "llm.js",
   "questions.js",
   "manifest.json",
   "icon.svg",
   "icon-192.png",
-  "icon-512.png",
-  "vendor/wllama.js",
-  "vendor/wllama.wasm"
+  "icon-512.png"
 ];
 
 self.addEventListener("install", e => {
@@ -30,9 +27,14 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
-  const url = new URL(req.url);
-  if (url.origin !== location.origin) return;
+  if (new URL(req.url).origin !== location.origin) return;
   e.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req))
+    fetch(req)
+      .then(res => {
+        const copy = res.clone();
+        caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
+        return res;
+      })
+      .catch(() => caches.match(req, { ignoreSearch: true }))
   );
 });
