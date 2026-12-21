@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b1220">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+<title>Triviador</title>
+</head>
+<body>
+<div id="app">
+  <section id="menu" class="screen">
+    <h1>TRIVIADOR</h1>
+    <p class="sub">2 jucători pe același telefon, plus Robo</p>
+
+    <div class="card">
+      <h3>Jucători</h3>
+      <div class="row"><i class="dot" style="background:var(--c0)"></i><input id="name0" type="text" maxlength="12" value="Jucător 1"></div>
+      <div class="row"><i class="dot" style="background:var(--c1)"></i><input id="name1" type="text" maxlength="12" value="Jucător 2"></div>
+      <div class="row"><i class="dot" style="background:var(--c2)"></i>
+        <select id="diff">
+          <option value="easy">Robo: ușor</option>
+          <option value="mid" selected>Robo: mediu</option>
+          <option value="hard">Robo: greu</option>
+        </select>
+      </div>
+      <label class="check"><input id="flip" type="checkbox" checked><span>Față în față (jucătorul 2 stă pe partea de sus a telefonului, cu ecranul întors)</span></label>
+    </div>
+
+    <div class="card">
+      <h3>Model AI offline</h3>
+      <select id="model"></select>
+      <button id="loadAi" class="primary">Descarcă și pornește modelul AI</button>
+      <div class="bar"><i id="aiBar"></i></div>
+      <div id="aiStatus" class="small"></div>
+      <label class="check"><input id="useAi" type="checkbox"><span>Folosește întrebări generate de AI</span></label>
+      <div class="row"><span class="small" style="flex:0 0 auto">Pondere AI</span><input id="aiShare" type="range" min="10" max="100" step="10" value="40"><b id="aiShareVal" style="flex:0 0 46px;text-align:right">40%</b></div>
+      <div class="small">Descărcarea se face o singură dată, pe Wi-Fi. După aceea modelul rulează fără internet. Un model mic poate greși: întrebările AI sunt marcate pe ecran.</div>
+    </div>
+
+    <button id="start" class="primary" style="min-height:56px;font-size:18px">Începe jocul</button>
+    <div class="small" style="text-align:center;padding-bottom:20px">Fără model AI, jocul folosește banca de întrebări din aplicație.</div>
+  </section>
+
+  <section id="board" class="screen hidden">
+    <div id="hud"></div>
+    <div id="banner"></div>
+    <div id="mapwrap"><svg id="map" viewBox="0 0 346 240" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <div id="boardfoot"></div>
+  </section>
+
+  <section id="duel" class="screen hidden">
+    <div class="panel flip" id="panelB"></div>
+    <div id="mid"></div>
+    <div class="panel" id="panelA"></div>
+  </section>
+
+  <section id="end" class="screen hidden"></section>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>
